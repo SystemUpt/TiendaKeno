@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalle del pedido</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-top: 30px;
+    }
+
+    .producto-img {
+      width: 70px;
+      height: 70px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <div class="box">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Detalle del pedido {{ pedido.folio }}</h2>
+        <a href="{{ url_for('mis_pedidos') }}" class="btn btn-secondary">Volver</a>
+      </div>
+
+      <p><strong>Total:</strong> ${{ "%.2f"|format(pedido.total) }}</p>
+      <p><strong>Estatus:</strong> {{ pedido.estatus }}</p>
+      <p><strong>Dirección:</strong> {{ pedido.direccion_envio }}</p>
+
+      <div class="table-responsive mt-4">
+        <table class="table table-bordered align-middle">
+          <thead>
+            <tr>
+              <th>Imagen</th>
+              <th>Producto</th>
+              <th>Precio unitario</th>
+              <th>Cantidad</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in detalles %}
+              <tr>
+                <td>
+                  {% if item.imagen_url %}
+                    <img src="{{ item.imagen_url }}" alt="{{ item.nombre_producto }}" class="producto-img">
+                  {% else %}
+                    <div class="producto-img d-flex align-items-center justify-content-center text-muted">
+                      Sin imagen
+                    </div>
+                  {% endif %}
+                </td>
+                <td>{{ item.nombre_producto }}</td>
+                <td>${{ "%.2f"|format(item.precio_unitario) }}</td>
+                <td>{{ item.cantidad }}</td>
+                <td>${{ "%.2f"|format(item.subtotal) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

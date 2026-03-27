@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - Super Keno</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+
+    .box {
+      background: white;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-top: 30px;
+    }
+
+    .btn-brand {
+      background-color: #FF8F3D;
+      border: none;
+      color: white;
+    }
+
+    .btn-brand:hover {
+      background-color: #e6762c;
+      color: white;
+    }
+
+    .direccion-item {
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <div class="box">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Checkout</h2>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Volver</a>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="mb-4">
+        <p class="mb-1"><strong>Total del pedido:</strong> ${{ "%.2f"|format(total_pedido) }}</p>
+        <p class="mb-0"><strong>Puntos disponibles:</strong> {{ "%.2f"|format(current_user.puntos or 0) }}</p>
+      </div>
+
+      <form method="POST">
+        <h5 class="mb-3">Selecciona una dirección de entrega</h5>
+
+        {% if direcciones %}
+          {% for direccion in direcciones %}
+            <label class="direccion-item d-block">
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="direccion_id"
+                  value="{{ direccion.id }}"
+                  {% if direccion.es_principal %}checked{% endif %}
+                >
+                <span class="fw-bold">{{ direccion.nombre_recibe }}</span>
+                {% if direccion.es_principal %}
+                  <span class="badge bg-success ms-2">Principal</span>
+                {% endif %}
+              </div>
+
+              <div class="mt-2">
+                <div>{{ direccion.telefono }}</div>
+                <div>
+                  {{ direccion.calle }} #{{ direccion.numero_exterior }}
+                  {% if direccion.numero_interior %} Int. {{ direccion.numero_interior }}{% endif %}
+                </div>
+                <div>{{ direccion.colonia }}, C.P. {{ direccion.codigo_postal }}</div>
+                <div>{{ direccion.ciudad }}, {{ direccion.estado }}</div>
+                {% if direccion.referencias %}
+                  <div><strong>Referencias:</strong> {{ direccion.referencias }}</div>
+                {% endif %}
+              </div>
+            </label>
+          {% endfor %}
+
+          <div class="mb-4">
+            <label class="form-label">¿Cuántos puntos quieres canjear?</label>
+            <input
+              type="number"
+              name="canjear_puntos"
+              class="form-control"
+              min="0"
+              step="0.01"
+              max="{{ "%.2f"|format(current_user.puntos or 0) }}"
+              placeholder="0.00"
+            >
+            <small class="text-muted">
+              Puedes usar hasta {{ "%.2f"|format(current_user.puntos or 0) }} puntos.
+            </small>
+          </div>
+
+          <button type="submit" class="btn btn-brand">
+            Confirmar pedido
+          </button>
+        {% else %}
+          <div class="alert alert-warning">
+            No tienes direcciones guardadas. Primero agrega una en tu perfil.
+          </div>
+          <a href="{{ url_for('mi_perfil') }}" class="btn btn-outline-primary">
+            Ir a mi perfil
+          </a>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+</body>
+</html>

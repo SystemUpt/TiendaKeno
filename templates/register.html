@@ -47,13 +47,14 @@
     }
   </style>
 </head>
+
 <body class="d-flex align-items-center justify-content-center py-4">
 
   <div class="col-md-5">
     <div class="card shadow p-4">
 
       <a href="{{ url_for('index') }}">
-        <img src="{{ url_for('static', filename='img/logokeno.jpg') }}" class="logo-img" style="cursor:pointer;">
+        <img src="{{ url_for('static', filename='img/logokeno.png') }}" class="logo-img" style="cursor:pointer;">
       </a>
       <h3 class="text-center mb-3">Crear cuenta</h3>
 
@@ -182,52 +183,52 @@
     });
   </script>
 
-  <script>
-const telefonoInput = document.getElementById("telefono");
-const telefonoMessage = document.getElementById("telefonoMessage");
+<script>
+  const telefonoInput = document.getElementById("telefono");
+  const telefonoMessage = document.getElementById("telefonoMessage");
 
-telefonoInput.addEventListener("input", function () {
-  // quitar todo lo que no sea número
-  telefonoInput.value = telefonoInput.value.replace(/\D/g, "");
+  telefonoInput.addEventListener("input", function () {
+    // quitar todo lo que no sea número
+    telefonoInput.value = telefonoInput.value.replace(/\D/g, "");
 
-  const telefono = telefonoInput.value;
+    const telefono = telefonoInput.value;
 
-  telefonoMessage.textContent = "";
+    telefonoMessage.textContent = "";
 
-  if (telefono.length === 0) {
-    telefonoInput.classList.remove("is-valid", "is-invalid");
-    return;
-  }
+    if (telefono.length === 0) {
+      telefonoInput.classList.remove("is-valid", "is-invalid");
+      return;
+    }
 
-  if (telefono.length < 10) {
-    telefonoMessage.textContent = "Debe tener 10 dígitos";
-    telefonoMessage.className = "email-feedback text-warning";
-    telefonoInput.classList.add("is-invalid");
-  } else if (telefono.length === 10) {
-    telefonoMessage.textContent = "Teléfono válido";
-    telefonoMessage.className = "email-feedback text-success";
-    telefonoInput.classList.remove("is-invalid");
-    telefonoInput.classList.add("is-valid");
-  }
+    if (telefono.length < 10) {
+      telefonoMessage.textContent = "Debe tener 10 dígitos";
+      telefonoMessage.className = "email-feedback text-warning";
+      telefonoInput.classList.add("is-invalid");
+    } else if (telefono.length === 10) {
+      telefonoMessage.textContent = "Teléfono válido";
+      telefonoMessage.className = "email-feedback text-success";
+      telefonoInput.classList.remove("is-invalid");
+      telefonoInput.classList.add("is-valid");
+    }
 
-  if (telefono.length > 10) {
-    telefonoInput.value = telefono.slice(0, 10);
-  }
-});
+    if (telefono.length > 10) {
+      telefonoInput.value = telefono.slice(0, 10);
+    }
+  });
 </script>
 
 <script>
-function togglePassword(inputId, element) {
-  const input = document.getElementById(inputId);
+  function togglePassword(inputId, element) {
+    const input = document.getElementById(inputId);
 
-  if (input.type === "password") {
-    input.type = "text";
-    element.textContent = "🙈";
-  } else {
-    input.type = "password";
-    element.textContent = "👁️";
+    if (input.type === "password") {
+      input.type = "text";
+      element.textContent = "🙈";
+    } else {
+      input.type = "password";
+      element.textContent = "👁️";
+    }
   }
-}
 </script>
 
 </body>

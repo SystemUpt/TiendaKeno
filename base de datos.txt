@@ -1,0 +1,203 @@
+DROP DATABASE IF EXISTS tienda_online;
+CREATE DATABASE tienda_online CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE tienda_online;
+
+SELECT COUNT(*) AS total_productos
+FROM productos;
+
+ALTER TABLE productos
+ADD COLUMN sucursal VARCHAR(100) NOT NULL DEFAULT 'CHAVINDA';
+
+CREATE INDEX idx_productos_sucursal ON productos(sucursal);
+
+ALTER TABLE productos DROP INDEX codigo;
+
+ALTER TABLE productos
+ADD CONSTRAINT uq_codigo_sucursal UNIQUE (codigo, sucursal);
+
+ALTER TABLE pedidos
+ADD COLUMN sucursal VARCHAR(100) NOT NULL DEFAULT 'CHAVINDA';
+-- =========================
+-- TABLA DE USUARIOS
+-- =========================
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(100) DEFAULT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    telefono VARCHAR(20) DEFAULT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    direccion TEXT DEFAULT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+-- =========================
+-- TABLA DE PRODUCTOS
+-- =========================
+CREATE TABLE productos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(50) NOT NULL UNIQUE,
+    nombre VARCHAR(255) NOT NULL,
+    descripcion TEXT DEFAULT NULL,
+    clave_prodserv VARCHAR(50) DEFAULT NULL,
+    linea VARCHAR(150) DEFAULT NULL,
+    sublinea VARCHAR(150) DEFAULT NULL,
+    precio DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    moneda VARCHAR(10) NOT NULL DEFAULT 'MXN',
+    unidad VARCHAR(50) DEFAULT NULL,
+    existencia DECIMAL(12,3) NOT NULL DEFAULT 0.000,
+    imagen_url TEXT DEFAULT NULL,
+    visible_tienda TINYINT(1) NOT NULL DEFAULT 1,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- =========================
+-- TABLA DE CARRITO
+-- =========================
+CREATE TABLE carrito (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    producto_id INT NOT NULL,
+    cantidad INT NOT NULL DEFAULT 1,
+    precio_unitario DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    subtotal DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_carrito_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_carrito_producto FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =========================
+-- TABLA DE PEDIDOS
+-- =========================
+CREATE TABLE pedidos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    folio VARCHAR(50) NOT NULL UNIQUE,
+    total DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    estatus VARCHAR(50) NOT NULL DEFAULT 'pendiente',
+    metodo_pago VARCHAR(50) DEFAULT NULL,
+    direccion_envio TEXT DEFAULT NULL,
+    notas TEXT DEFAULT NULL,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pedidos_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =========================
+-- TABLA DETALLE DE PEDIDOS
+-- =========================
+CREATE TABLE pedido_detalle (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    producto_id INT NOT NULL,
+    nombre_producto VARCHAR(255) NOT NULL,
+    precio_unitario DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    cantidad INT NOT NULL DEFAULT 1,
+    subtotal DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_detalle_pedido
+        FOREIGN KEY (pedido_id) REFERENCES pedidos(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_detalle_producto
+        FOREIGN KEY (producto_id) REFERENCES productos(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE direcciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    nombre_recibe VARCHAR(150) NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    calle VARCHAR(255) NOT NULL,
+    numero_exterior VARCHAR(20) NOT NULL,
+    numero_interior VARCHAR(20) DEFAULT NULL,
+    colonia VARCHAR(150) NOT NULL,
+    codigo_postal VARCHAR(10) NOT NULL,
+    ciudad VARCHAR(100) NOT NULL,
+    estado VARCHAR(100) NOT NULL,
+    referencias TEXT DEFAULT NULL,
+    es_principal TINYINT(1) NOT NULL DEFAULT 0,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_direcciones_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+
+ALTER TABLE direcciones
+ADD COLUMN latitud DECIMAL(10,7) DEFAULT NULL,
+ADD COLUMN longitud DECIMAL(10,7) DEFAULT NULL,
+ADD COLUMN altitud DECIMAL(10,2) DEFAULT NULL;
+-- =========================
+-- INDICES
+-- =========================
+CREATE INDEX idx_productos_nombre ON productos (nombre);
+CREATE INDEX idx_productos_linea ON productos (linea);
+CREATE INDEX idx_productos_sublinea ON productos (sublinea);
+CREATE INDEX idx_carrito_user_id ON carrito (user_id);
+CREATE INDEX idx_pedidos_user_id ON pedidos (user_id);
+CREATE INDEX idx_pedido_detalle_pedido_id ON pedido_detalle (pedido_id);
+
+
+ALTER TABLE users
+ADD COLUMN is_admin TINYINT(1) NOT NULL DEFAULT 0;
+
+ALTER TABLE users
+ADD CONSTRAINT unique_email UNIQUE (email);users
+
+ALTER TABLE pedidos
+ADD COLUMN direccion_id INT DEFAULT NULL,
+ADD CONSTRAINT fk_pedidos_direccion
+FOREIGN KEY (direccion_id) REFERENCES direcciones(id)
+ON DELETE SET NULL;
+
+ALTER TABLE users
+ADD COLUMN puntos DECIMAL(12,2) NOT NULL DEFAULT 0.00;
+
+CREATE TABLE puntos_movimientos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    pedido_id INT DEFAULT NULL,
+    tipo ENUM('acumulado', 'canjeado', 'ajuste') NOT NULL,
+    puntos DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    descripcion VARCHAR(255) DEFAULT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_puntos_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_puntos_pedido
+        FOREIGN KEY (pedido_id) REFERENCES pedidos(id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+ALTER TABLE pedidos
+ADD COLUMN direccion_id INT DEFAULT NULL,
+ADD CONSTRAINT fk_pedidos_direccion
+FOREIGN KEY (direccion_id) REFERENCES direcciones(id)
+ON DELETE SET NULL;
+
+CREATE TABLE carrito (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    producto_id INT NOT NULL,
+    cantidad INT NOT NULL DEFAULT 1,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_carrito_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_carrito_producto
+        FOREIGN KEY (producto_id) REFERENCES productos(id)
+        ON DELETE CASCADE,
+    CONSTRAINT uq_carrito_user_producto UNIQUE (user_id, producto_id)
+) ENGINE=InnoDB;
+
+ALTER TABLE carrito
+ADD CONSTRAINT uq_carrito_user_producto UNIQUE (user_id, producto_id);
+
+ALTER TABLE pedido_detalle
+ADD COLUMN imagen_url TEXT DEFAULT NULL;

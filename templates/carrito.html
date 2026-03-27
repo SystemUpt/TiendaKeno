@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi carrito - Super Keno</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+
+    .box {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-top: 30px;
+    }
+
+    .btn-brand {
+      background-color: #FF8F3D;
+      border: none;
+      color: white;
+    }
+
+    .btn-brand:hover {
+      background-color: #e6762c;
+      color: white;
+    }
+
+    .producto-img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #eee;
+    }
+
+    .cantidad-input {
+      width: 80px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <div id="cart-message" class="position-fixed top-0 end-0 p-3" style="z-index: 1080;"></div>
+
+    <div class="box">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Mi carrito</h2>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Seguir comprando</a>
+      </div>
+
+      {% if items %}
+        <div class="table-responsive">
+          <table class="table align-middle" id="tabla-carrito">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Precio unitario</th>
+                <th>Cantidad</th>
+                <th>Subtotal</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr id="item-row-{{ item.id }}">
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      {% if item.producto.imagen_url %}
+                        <img src="{{ item.producto.imagen_url }}" class="producto-img" alt="{{ item.producto.nombre }}">
+                      {% else %}
+                        <div class="producto-img d-flex align-items-center justify-content-center text-muted">
+                          Sin imagen
+                        </div>
+                      {% endif %}
+
+                      <div>
+                        <strong>{{ item.producto.nombre }}</strong><br>
+                        <small class="text-muted">{{ item.producto.codigo }}</small>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    $<span id="precio-{{ item.id }}">{{ "%.2f"|format(item.precio_unitario) }}</span>
+                  </td>
+
+                  <td>
+                    <input
+                      type="number"
+                      min="1"
+                      class="form-control cantidad-input cantidad-manual"
+                      id="cantidad-{{ item.id }}"
+                      data-item-id="{{ item.id }}"
+                      value="{{ item.cantidad }}"
+                    >
+                  </td>
+
+                  <td>
+                    $<span id="subtotal-{{ item.id }}">{{ "%.2f"|format(item.subtotal) }}</span>
+                  </td>
+
+                  <td>
+                    <div class="d-flex gap-2 flex-wrap">
+                      <button class="btn btn-sm btn-success btn-sumar" data-item-id="{{ item.id }}">+</button>
+                      <button class="btn btn-sm btn-warning btn-restar" data-item-id="{{ item.id }}">-</button>
+                      <button class="btn btn-sm btn-danger btn-eliminar" data-item-id="{{ item.id }}">Eliminar</button>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4" id="bloque-total">
+          <div class="text-end">
+            <h4>Total: <span class="text-success">$<span id="carrito-total">{{ "%.2f"|format(total) }}</span></span></h4>
+            <a href="{{ url_for('checkout') }}" class="btn btn-brand mt-2">
+              Ir al checkout
+            </a>
+          </div>
+        </div>
+      {% else %}
+        <div class="alert alert-info" id="carrito-vacio">
+          Tu carrito está vacío.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const cartMessage = document.getElementById("cart-message");
+    const cartCount = document.getElementById("cart-count");
+
+    function mostrarMensajeCarrito(message, tipo = "success") {
+      const alert = document.createElement("div");
+      alert.className = `alert alert-${tipo} shadow`;
+      alert.textContent = message;
+
+      cartMessage.innerHTML = "";
+      cartMessage.appendChild(alert);
+
+      setTimeout(() => {
+        alert.remove();
+      }, 2200);
+    }
+
+    function actualizarBadgeCarrito(totalItems) {
+      if (!cartCount) return;
+
+      if (totalItems > 0) {
+        cartCount.style.display = "inline-block";
+        cartCount.textContent = totalItems;
+      } else {
+        cartCount.textContent = "0";
+        cartCount.style.display = "none";
+      }
+    }
+
+    function actualizarTotal(total) {
+      const totalElement = document.getElementById("carrito-total");
+      if (totalElement) {
+        totalElement.textContent = Number(total).toFixed(2);
+      }
+    }
+
+    function revisarCarritoVacio() {
+      const filas = document.querySelectorAll('tr[id^="item-row-"]');
+      const tabla = document.getElementById("tabla-carrito");
+      const bloqueTotal = document.getElementById("bloque-total");
+
+      if (filas.length === 0) {
+        if (tabla) tabla.remove();
+        if (bloqueTotal) bloqueTotal.remove();
+
+        const box = document.querySelector(".box");
+        if (!document.getElementById("carrito-vacio")) {
+          const div = document.createElement("div");
+          div.className = "alert alert-info";
+          div.id = "carrito-vacio";
+          div.textContent = "Tu carrito está vacío.";
+          box.appendChild(div);
+        }
+      }
+    }
+
+    async function peticionCarrito(url, successCallback) {
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "X-Requested-With": "XMLHttpRequest"
+          }
+        });
+
+        const data = await response.json();
+
+        if (!data.ok) {
+          mostrarMensajeCarrito(data.message || "Ocurrió un error.", "danger");
+          return;
+        }
+
+        successCallback(data);
+      } catch (error) {
+        mostrarMensajeCarrito("Ocurrió un error al actualizar el carrito.", "danger");
+      }
+    }
+
+    async function actualizarCantidadManual(itemId, cantidad) {
+      try {
+        const response = await fetch(`/carrito/actualizar-cantidad/${itemId}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          body: JSON.stringify({ cantidad })
+        });
+
+        const data = await response.json();
+
+        if (!data.ok) {
+          mostrarMensajeCarrito(data.message || "No se pudo actualizar la cantidad.", "danger");
+          return;
+        }
+
+        if (data.eliminado) {
+          const row = document.getElementById(`item-row-${itemId}`);
+          if (row) row.remove();
+        } else {
+          document.getElementById(`cantidad-${itemId}`).value = data.cantidad;
+          document.getElementById(`subtotal-${itemId}`).textContent = Number(data.subtotal).toFixed(2);
+        }
+
+        actualizarTotal(data.total);
+        actualizarBadgeCarrito(data.total_items_carrito);
+        revisarCarritoVacio();
+        mostrarMensajeCarrito("Cantidad actualizada.", "success");
+      } catch (error) {
+        mostrarMensajeCarrito("Ocurrió un error al actualizar la cantidad.", "danger");
+      }
+    }
+
+    document.querySelectorAll(".btn-sumar").forEach(btn => {
+      btn.addEventListener("click", function () {
+        const itemId = this.dataset.itemId;
+
+        peticionCarrito(`/carrito/sumar/${itemId}`, (data) => {
+          document.getElementById(`cantidad-${itemId}`).value = data.cantidad;
+          document.getElementById(`subtotal-${itemId}`).textContent = Number(data.subtotal).toFixed(2);
+          actualizarTotal(data.total);
+          actualizarBadgeCarrito(data.total_items_carrito);
+          mostrarMensajeCarrito("Cantidad aumentada.", "success");
+        });
+      });
+    });
+
+    document.querySelectorAll(".btn-restar").forEach(btn => {
+      btn.addEventListener("click", function () {
+        const itemId = this.dataset.itemId;
+
+        peticionCarrito(`/carrito/restar/${itemId}`, (data) => {
+          if (data.eliminado) {
+            const row = document.getElementById(`item-row-${itemId}`);
+            if (row) row.remove();
+          } else {
+            document.getElementById(`cantidad-${itemId}`).value = data.cantidad;
+            document.getElementById(`subtotal-${itemId}`).textContent = Number(data.subtotal).toFixed(2);
+          }
+
+          actualizarTotal(data.total);
+          actualizarBadgeCarrito(data.total_items_carrito);
+          revisarCarritoVacio();
+          mostrarMensajeCarrito("Cantidad actualizada.", "success");
+        });
+      });
+    });
+
+    document.querySelectorAll(".btn-eliminar").forEach(btn => {
+      btn.addEventListener("click", function () {
+        const itemId = this.dataset.itemId;
+
+        peticionCarrito(`/carrito/eliminar/${itemId}`, (data) => {
+          const row = document.getElementById(`item-row-${itemId}`);
+          if (row) row.remove();
+
+          actualizarTotal(data.total);
+          actualizarBadgeCarrito(data.total_items_carrito);
+          revisarCarritoVacio();
+          mostrarMensajeCarrito("Producto eliminado del carrito.", "success");
+        });
+      });
+    });
+
+    document.querySelectorAll(".cantidad-manual").forEach(input => {
+      input.addEventListener("change", function () {
+        const itemId = this.dataset.itemId;
+        let cantidad = parseInt(this.value, 10);
+
+        if (isNaN(cantidad) || cantidad < 1) {
+          cantidad = 1;
+          this.value = 1;
+        }
+
+        actualizarCantidadManual(itemId, cantidad);
+      });
+
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          this.blur();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

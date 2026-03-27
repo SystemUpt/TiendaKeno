@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi perfil - Super Keno</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+
+    .navbar {
+      background-color: #ffffff !important;
+    }
+
+    .logo-nav {
+      height: 85px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .btn-brand {
+      background-color: #FF8F3D;
+      border: none;
+      color: white;
+      font-weight: 500;
+    }
+
+    .btn-brand:hover {
+      background-color: #e6762c;
+      color: white;
+    }
+
+    .perfil-box {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-top: 30px;
+    }
+
+    .direccion-card {
+      border: 1px solid #e9ecef;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 15px;
+      background: #fff;
+    }
+
+    .feedback-msg {
+      font-size: 0.88rem;
+      margin-top: 4px;
+      min-height: 20px;
+    }
+
+    #mapa {
+      height: 350px;
+      border-radius: 14px;
+      margin-top: 10px;
+      border: 1px solid #dee2e6;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-light shadow-sm py-3">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='img/logokeno.png') }}" alt="Logo Super Keno" class="logo-nav">
+      </a>
+
+      <div class="dropdown ms-auto">
+        <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          Hola, {{ current_user.nombre }}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{{ url_for('mi_perfil') }}">Mi perfil</a></li>
+
+          {% if current_user.is_admin %}
+            <li><a class="dropdown-item" href="{{ url_for('admin_usuarios') }}">Ver usuarios</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('importar_productos') }}">Importar Excel</a></li>
+          {% endif %}
+
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}">Cerrar sesión</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="mb-0">Mi perfil</h2>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Volver</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="perfil-box">
+      <h4 class="mb-4">Datos personales</h4>
+
+      <form method="POST" id="perfilForm">
+        <input type="hidden" name="accion" value="actualizar_perfil">
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Nombre</label>
+            <input type="text" name="nombre" class="form-control" value="{{ current_user.nombre or '' }}" required>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Apellidos</label>
+            <input type="text" name="apellidos" class="form-control" value="{{ current_user.apellidos or '' }}">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Correo</label>
+            <input type="email" name="email" class="form-control" value="{{ current_user.email or '' }}" required>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Teléfono</label>
+            <input
+              type="text"
+              name="telefono"
+              id="telefono"
+              class="form-control"
+              maxlength="10"
+              inputmode="numeric"
+              value="{{ current_user.telefono or '' }}"
+              required
+            >
+            <div id="telefonoFeedback" class="feedback-msg"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-brand" id="btnGuardarPerfil">
+          Guardar datos personales
+        </button>
+      </form>
+    </div>
+
+    <div class="perfil-box">
+      <h4 class="mb-4">Direcciones</h4>
+
+      {% if direcciones %}
+        <div class="mb-4">
+          {% for direccion in direcciones %}
+            <div class="direccion-card">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <strong>{{ direccion.nombre_recibe }}</strong>
+                  {% if direccion.es_principal %}
+                    <span class="badge bg-success ms-2">Principal</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="mt-2">
+                <div><strong>Teléfono:</strong> {{ direccion.telefono }}</div>
+                <div>
+                  <strong>Dirección:</strong>
+                  {{ direccion.calle }} #{{ direccion.numero_exterior }}
+                  {% if direccion.numero_interior %} Int. {{ direccion.numero_interior }}{% endif %}
+                </div>
+                <div>{{ direccion.colonia }}, C.P. {{ direccion.codigo_postal }}</div>
+                <div>{{ direccion.ciudad }}, {{ direccion.estado }}</div>
+
+                {% if direccion.referencias %}
+                  <div><strong>Referencias:</strong> {{ direccion.referencias }}</div>
+                {% endif %}
+
+                {% if direccion.latitud and direccion.longitud %}
+                  <div class="mt-1">
+                    <strong>Latitud:</strong> {{ direccion.latitud }}
+                    |
+                    <strong>Longitud:</strong> {{ direccion.longitud }}
+                    {% if direccion.altitud %}
+                      |
+                      <strong>Altitud:</strong> {{ direccion.altitud }}
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="mt-3 d-flex gap-2 flex-wrap">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  onclick="seleccionarDireccionDesdeTarjeta('{{ direccion.id }}')"
+                >
+                  Seleccionar para editar
+                </button>
+
+                <form method="POST"
+                      action="{{ url_for('eliminar_direccion', direccion_id=direccion.id) }}"
+                      onsubmit="return confirm('¿Seguro que deseas eliminar esta dirección?');">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">
+                    Eliminar dirección
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted">Aún no tienes direcciones guardadas.</p>
+      {% endif %}
+
+      <hr class="my-4">
+
+      <div class="row mb-4">
+        <div class="col-md-6">
+          <label class="form-label">Seleccionar dirección guardada</label>
+          <select id="selectorDireccion" class="form-select">
+            <option value="">Nueva dirección</option>
+            {% for direccion in direcciones %}
+              <option
+                value="{{ direccion.id }}"
+                data-id="{{ direccion.id }}"
+                data-nombre_recibe="{{ direccion.nombre_recibe or '' }}"
+                data-telefono="{{ direccion.telefono or '' }}"
+                data-calle="{{ direccion.calle or '' }}"
+                data-numero_exterior="{{ direccion.numero_exterior or '' }}"
+                data-numero_interior="{{ direccion.numero_interior or '' }}"
+                data-colonia="{{ direccion.colonia or '' }}"
+                data-codigo_postal="{{ direccion.codigo_postal or '' }}"
+                data-ciudad="{{ direccion.ciudad or '' }}"
+                data-estado="{{ direccion.estado or '' }}"
+                data-referencias="{{ direccion.referencias or '' }}"
+                data-es_principal="{{ 1 if direccion.es_principal else 0 }}"
+                data-latitud="{{ direccion.latitud or '' }}"
+                data-longitud="{{ direccion.longitud or '' }}"
+                data-altitud="{{ direccion.altitud or '' }}"
+              >
+                {{ direccion.nombre_recibe }} - {{ direccion.calle }} #{{ direccion.numero_exterior }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <h5 class="mb-3" id="tituloFormularioDireccion">Agregar nueva dirección</h5>
+
+      <form method="POST" id="direccionForm">
+        <input type="hidden" name="accion" id="accionDireccion" value="agregar_direccion">
+        <input type="hidden" name="direccion_id" id="direccion_id">
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Nombre de quien recibe</label>
+            <input type="text" name="nombre_recibe" id="nombre_recibe" class="form-control" required>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Teléfono</label>
+            <input
+              type="text"
+              name="telefono_direccion"
+              id="telefono_direccion"
+              class="form-control"
+              maxlength="10"
+              inputmode="numeric"
+              required
+            >
+            <div id="telefonoDireccionFeedback" class="feedback-msg"></div>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Calle</label>
+            <input type="text" name="calle" id="calle" class="form-control" required>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Número exterior</label>
+            <input type="text" name="numero_exterior" id="numero_exterior" class="form-control" required>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Número interior</label>
+            <input type="text" name="numero_interior" id="numero_interior" class="form-control">
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Colonia</label>
+            <input type="text" name="colonia" id="colonia" class="form-control" required>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Código postal</label>
+            <input type="text" name="codigo_postal" id="codigo_postal" class="form-control" required>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Ciudad</label>
+            <input type="text" name="ciudad" id="ciudad" class="form-control" required>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Estado</label>
+            <input type="text" name="estado" id="estado" class="form-control" required>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Referencias</label>
+            <input type="text" name="referencias" id="referencias" class="form-control">
+          </div>
+
+          <div class="col-12 mb-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="es_principal" value="1" id="es_principal">
+              <label class="form-check-label" for="es_principal">
+                Marcar como dirección principal
+              </label>
+            </div>
+          </div>
+
+          <div class="col-12 mb-3">
+            <label class="form-label">Ubicación en mapa</label>
+            <div id="mapa"></div>
+            <small class="text-muted">Haz clic en el mapa para seleccionar la ubicación o usa tu ubicación actual.</small>
+            <div id="geoStatus" class="feedback-msg mt-2"></div>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Latitud</label>
+            <input type="text" name="latitud" id="latitud" class="form-control" readonly>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Longitud</label>
+            <input type="text" name="longitud" id="longitud" class="form-control" readonly>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Altitud</label>
+            <input type="text" name="altitud" id="altitud" class="form-control" readonly>
+          </div>
+
+          <div class="col-12 mb-3 d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-primary btn-sm" id="usarUbicacionActual">
+              Usar mi ubicación actual
+            </button>
+
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnNuevaDireccion">
+              Limpiar / nueva dirección
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-brand" id="btnGuardarDireccion">
+          Agregar dirección
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    function validarTelefonoEnTiempoReal(inputId, feedbackId, buttonId = null) {
+      const input = document.getElementById(inputId);
+      const feedback = document.getElementById(feedbackId);
+      const button = buttonId ? document.getElementById(buttonId) : null;
+
+      function validar() {
+        input.value = input.value.replace(/\D/g, "");
+        if (input.value.length > 10) input.value = input.value.slice(0, 10);
+
+        if (input.value.length === 0) {
+          input.classList.remove("is-valid", "is-invalid");
+          feedback.textContent = "";
+          feedback.className = "feedback-msg";
+          if (button) button.disabled = false;
+          return;
+        }
+
+        if (input.value.length < 10) {
+          input.classList.remove("is-valid");
+          input.classList.add("is-invalid");
+          feedback.textContent = "Debe tener exactamente 10 dígitos";
+          feedback.className = "feedback-msg text-warning";
+          if (button) button.disabled = true;
+          return;
+        }
+
+        input.classList.remove("is-invalid");
+        input.classList.add("is-valid");
+        feedback.textContent = "Teléfono válido";
+        feedback.className = "feedback-msg text-success";
+        if (button) button.disabled = false;
+      }
+
+      input.addEventListener("input", validar);
+      window.addEventListener("load", validar);
+    }
+
+    validarTelefonoEnTiempoReal("telefono", "telefonoFeedback", "btnGuardarPerfil");
+    validarTelefonoEnTiempoReal("telefono_direccion", "telefonoDireccionFeedback", "btnGuardarDireccion");
+
+    const geoStatus = document.getElementById("geoStatus");
+    const mapa = L.map('mapa').setView([19.7008, -102.0667], 13);
+    const latitudInput = document.getElementById("latitud");
+    const longitudInput = document.getElementById("longitud");
+    const altitudInput = document.getElementById("altitud");
+    const btnUbicacion = document.getElementById("usarUbicacionActual");
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(mapa);
+
+    let marcador = null;
+
+    function ponerMarcador(lat, lng, alt = "") {
+      if (marcador) mapa.removeLayer(marcador);
+      marcador = L.marker([lat, lng]).addTo(mapa);
+      mapa.setView([lat, lng], 16);
+
+      latitudInput.value = Number(lat).toFixed(7);
+      longitudInput.value = Number(lng).toFixed(7);
+      altitudInput.value = (alt !== null && alt !== "" && !isNaN(alt)) ? Number(alt).toFixed(2) : "";
+    }
+
+    async function autollenarDireccionDesdeCoords(lat, lng) {
+      geoStatus.textContent = "Consultando dirección...";
+      geoStatus.className = "feedback-msg text-primary mt-2";
+
+      try {
+        const resp = await fetch("{{ url_for('reverse_geocode') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lat, lon: lng })
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok || !data.ok) {
+          geoStatus.textContent = data.message || "No se pudo obtener la dirección.";
+          geoStatus.className = "feedback-msg text-danger mt-2";
+          return;
+        }
+
+        document.getElementById("calle").value = data.direccion.calle || document.getElementById("calle").value;
+        document.getElementById("numero_exterior").value = data.direccion.numero_exterior || document.getElementById("numero_exterior").value;
+        document.getElementById("numero_interior").value = document.getElementById("numero_interior").value || "";
+        document.getElementById("colonia").value = data.direccion.colonia || document.getElementById("colonia").value;
+        document.getElementById("codigo_postal").value = data.direccion.codigo_postal || document.getElementById("codigo_postal").value;
+        document.getElementById("ciudad").value = data.direccion.ciudad || document.getElementById("ciudad").value;
+        document.getElementById("estado").value = data.direccion.estado || document.getElementById("estado").value;
+
+        geoStatus.textContent = "Ubicación y dirección cargadas.";
+        geoStatus.className = "feedback-msg text-success mt-2";
+      } catch {
+        geoStatus.textContent = "No se pudo autollenar la dirección.";
+        geoStatus.className = "feedback-msg text-danger mt-2";
+      }
+    }
+
+    mapa.on('click', function(e) {
+      ponerMarcador(e.latlng.lat, e.latlng.lng, "");
+      autollenarDireccionDesdeCoords(e.latlng.lat, e.latlng.lng);
+    });
+
+    btnUbicacion.addEventListener("click", function () {
+      if (!navigator.geolocation) {
+        geoStatus.textContent = "Tu navegador no soporta geolocalización.";
+        geoStatus.className = "feedback-msg text-danger mt-2";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        function(position) {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          const alt = position.coords.altitude;
+          ponerMarcador(lat, lng, alt);
+          autollenarDireccionDesdeCoords(lat, lng);
+        },
+        function() {
+          geoStatus.textContent = "No se pudo obtener la ubicación.";
+          geoStatus.className = "feedback-msg text-danger mt-2";
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    });
+
+    const selectorDireccion = document.getElementById("selectorDireccion");
+    const tituloFormularioDireccion = document.getElementById("tituloFormularioDireccion");
+    const accionDireccion = document.getElementById("accionDireccion");
+    const direccionIdInput = document.getElementById("direccion_id");
+    const btnGuardarDireccion = document.getElementById("btnGuardarDireccion");
+    const btnNuevaDireccion = document.getElementById("btnNuevaDireccion");
+
+    function limpiarFormularioDireccion() {
+      accionDireccion.value = "agregar_direccion";
+      direccionIdInput.value = "";
+      tituloFormularioDireccion.textContent = "Agregar nueva dirección";
+      btnGuardarDireccion.textContent = "Agregar dirección";
+
+      document.getElementById("nombre_recibe").value = "";
+      document.getElementById("telefono_direccion").value = "";
+      document.getElementById("calle").value = "";
+      document.getElementById("numero_exterior").value = "";
+      document.getElementById("numero_interior").value = "";
+      document.getElementById("colonia").value = "";
+      document.getElementById("codigo_postal").value = "";
+      document.getElementById("ciudad").value = "";
+      document.getElementById("estado").value = "";
+      document.getElementById("referencias").value = "";
+      document.getElementById("es_principal").checked = false;
+      document.getElementById("latitud").value = "";
+      document.getElementById("longitud").value = "";
+      document.getElementById("altitud").value = "";
+      geoStatus.textContent = "";
+      geoStatus.className = "feedback-msg mt-2";
+
+      if (marcador) {
+        mapa.removeLayer(marcador);
+        marcador = null;
+      }
+
+      document.getElementById("telefono_direccion").dispatchEvent(new Event("input"));
+    }
+
+    function cargarDireccionSeleccionada() {
+      const option = selectorDireccion.options[selectorDireccion.selectedIndex];
+
+      if (!option.value) {
+        limpiarFormularioDireccion();
+        return;
+      }
+
+      accionDireccion.value = "actualizar_direccion";
+      direccionIdInput.value = option.dataset.id || "";
+      tituloFormularioDireccion.textContent = "Modificar dirección";
+      btnGuardarDireccion.textContent = "Actualizar dirección";
+
+      document.getElementById("nombre_recibe").value = option.dataset.nombre_recibe || "";
+      document.getElementById("telefono_direccion").value = option.dataset.telefono || "";
+      document.getElementById("calle").value = option.dataset.calle || "";
+      document.getElementById("numero_exterior").value = option.dataset.numero_exterior || "";
+      document.getElementById("numero_interior").value = option.dataset.numero_interior || "";
+      document.getElementById("colonia").value = option.dataset.colonia || "";
+      document.getElementById("codigo_postal").value = option.dataset.codigo_postal || "";
+      document.getElementById("ciudad").value = option.dataset.ciudad || "";
+      document.getElementById("estado").value = option.dataset.estado || "";
+      document.getElementById("referencias").value = option.dataset.referencias || "";
+      document.getElementById("es_principal").checked = option.dataset.es_principal === "1";
+
+      const lat = option.dataset.latitud || "";
+      const lng = option.dataset.longitud || "";
+      const alt = option.dataset.altitud || "";
+
+      document.getElementById("latitud").value = lat;
+      document.getElementById("longitud").value = lng;
+      document.getElementById("altitud").value = alt;
+
+      if (lat && lng) {
+        ponerMarcador(parseFloat(lat), parseFloat(lng), alt);
+      } else if (marcador) {
+        mapa.removeLayer(marcador);
+        marcador = null;
+      }
+
+      geoStatus.textContent = "";
+      geoStatus.className = "feedback-msg mt-2";
+      document.getElementById("telefono_direccion").dispatchEvent(new Event("input"));
+    }
+
+    function seleccionarDireccionDesdeTarjeta(direccionId) {
+      selectorDireccion.value = direccionId;
+      selectorDireccion.dispatchEvent(new Event("change"));
+      window.scrollTo({ top: selectorDireccion.offsetTop - 100, behavior: "smooth" });
+    }
+
+    selectorDireccion.addEventListener("change", cargarDireccionSeleccionada);
+
+    btnNuevaDireccion.addEventListener("click", function () {
+      selectorDireccion.value = "";
+      limpiarFormularioDireccion();
+    });
+
+    window.addEventListener("load", function () {
+      limpiarFormularioDireccion();
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

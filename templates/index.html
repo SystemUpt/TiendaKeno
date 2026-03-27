@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inicio - Super Keno</title>
+  <title>Super Keno - Productos</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 
   <style>
     body {
-      background: linear-gradient(135deg, #FF8F3D, #E53935);
-        height: 100vh;
+      background-color: #f8f9fa;
     }
 
     .navbar {
@@ -17,8 +17,9 @@
     }
 
     .logo-nav {
-      height: 100px;
+      height: 85px;
       width: auto;
+      object-fit: contain;
     }
 
     .nav-link {
@@ -45,96 +46,248 @@
     .hero-box {
       background: white;
       border-radius: 20px;
-      padding: 40px;
+      padding: 35px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.08);
       margin-top: 30px;
-    }
-
-    .producto-card {
-      border: none;
-      border-radius: 18px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-      transition: transform 0.2s ease;
-    }
-
-    .producto-card:hover {
-      transform: translateY(-4px);
-    }
-
-    .producto-img {
-      height: 180px;
-      object-fit: cover;
-      border-top-left-radius: 18px;
-      border-top-right-radius: 18px;
-    }
-
-    .precio {
-      color: #198754;
-      font-size: 1.2rem;
-      font-weight: bold;
     }
 
     .titulo-seccion {
       font-weight: 700;
       color: #222;
     }
+
+    .producto-card {
+      border: none;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+      background: #fff;
+      height: 100%;
+    }
+
+    .producto-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+    }
+
+    .producto-img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      background-color: #f1f1f1;
+    }
+
+    .precio {
+      color: #198754;
+      font-weight: bold;
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+    }
+
+    .producto-nombre {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #222;
+      min-height: 48px;
+    }
+
+    .producto-meta {
+      font-size: 0.88rem;
+      color: #6c757d;
+      margin-bottom: 4px;
+    }
+
+    .sin-imagen {
+      width: 100%;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ececec;
+      color: #999;
+      font-weight: 600;
+    }
+
+    .badge-medida {
+      background-color: #4DB6AC;
+      color: white;
+      font-size: 0.75rem;
+    }
+
+    .empty-box {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+
+    .page-link {
+      color: #FF8F3D;
+    }
+
+    .page-item.active .page-link {
+      background-color: #FF8F3D;
+      border-color: #FF8F3D;
+      color: white;
+    }
+
+    .page-link:focus {
+      box-shadow: none;
+    }
+
+    .top-search-form {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .navbar .form-label {
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .search-block {
+      min-width: 220px;
+    }
+
+    .search-input-block {
+      min-width: 280px;
+      flex: 1;
+    }
+
+    @media (max-width: 991px) {
+      .top-search-form {
+        width: 100%;
+        margin-top: 15px;
+      }
+
+      .logo-nav {
+        height: 70px;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <nav class="navbar navbar-expand-lg navbar-light shadow-sm">
-    <div class="container">
-      <a class="navbar-brand" href="{{ url_for('index') }}">
-        <img src="{{ url_for('static', filename='img/logokeno.jpg') }}" alt="Logo" class="logo-nav">
+  <nav class="navbar navbar-expand-lg navbar-light shadow-sm py-3">
+    <div class="container flex-wrap">
+
+      <a class="navbar-brand me-4" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='img/logokeno.png') }}" alt="Logo Super Keno" class="logo-nav">
       </a>
 
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+      <form method="GET" action="{{ url_for('index') }}" id="buscadorForm" class="top-search-form d-flex align-items-end gap-3 flex-wrap">
 
-      <div class="collapse navbar-collapse" id="menuNav">
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+        <div class="search-block">
+          <label class="form-label">Sucursal</label>
+          <select name="sucursal" class="form-select" id="sucursalSelect">
+            {% for suc in sucursales %}
+              <option value="{{ suc }}" {% if suc == sucursal_actual %}selected{% endif %}>
+                {{ suc }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
 
-          {% if current_user.is_authenticated %}
-            <li class="nav-item">
-              <span class="nav-link fw-bold text-dark">
-                Hola, {{ current_user.nombre }}
-              </span>
-            </li>
+        <div class="search-input-block">
+          <label class="form-label"></label>
+          <input
+            type="text"
+            name="q"
+            id="busquedaInput"
+            class="form-control"
+            placeholder="Buscar por nombre, línea o sublínea"
+            value="{{ busqueda or '' }}"
+            autocomplete="off"
+          >
+        </div>
 
-            {% if current_user.is_admin %}
-              <li class="nav-item">
-                <a href="{{ url_for('admin_usuarios') }}" class="btn btn-warning btn-sm">
-                  Ver usuarios
-                </a>
-              </li>
-            {% endif %}
+      </form>
 
-            <li class="nav-item">
-              <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">
-                Cerrar sesión
-              </a>
-            </li>
-          {% else %}
-            <li class="nav-item">
-              <a href="{{ url_for('login') }}" class="btn btn-outline-dark btn-sm">
-                Iniciar sesión
-              </a>
-            </li>
+      <div class="ms-lg-3 mt-3 mt-lg-0 d-flex align-items-center gap-2 flex-wrap">
+        {% if current_user.is_authenticated %}
+          <div class="dropdown">
+  <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Hola, {{ current_user.nombre }}
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li>
+      <a class="dropdown-item" href="{{ url_for('mi_perfil') }}">
+        Mi perfil
+      </a>
+    </li>
+    <li>
+      <a class="dropdown-item" href="{{ url_for('mis_puntos') }}">
+        Mis puntos
+      </a>
+    </li>
 
-            <li class="nav-item">
-              <a href="{{ url_for('register') }}" class="btn btn-brand btn-sm">
-                Registrarse
-              </a>
-            </li>
-          {% endif %}
+     <li>
+      <span class="dropdown-item-text">
+        Puntos disponibles: {{ "%.2f"|format(current_user.puntos or 0) }}
+      </span>
+    </li>
 
-        </ul>
+    <li>
+  <a class="dropdown-item" href="{{ url_for('mis_pedidos') }}">
+    Mis pedidos
+  </a>
+</li>
+
+
+    {% if current_user.is_admin %}
+      <li>
+        <a class="dropdown-item" href="{{ url_for('admin_usuarios') }}">
+          Ver usuarios
+        </a>
+      </li>
+      <li>
+        <a class="dropdown-item" href="{{ url_for('importar_productos') }}">
+          Importar Excel
+        </a>
+      </li>
+    {% endif %}
+
+    <li><hr class="dropdown-divider"></li>
+
+    <li>
+      <a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+        Cerrar sesión
+      </a>
+    </li>
+  </ul>
+</div>
+<a href="{{ url_for('ver_carrito') }}" class="btn btn-outline-dark btn-sm position-relative">
+  <i class="bi bi-cart3"></i>
+  {% if total_items_carrito > 0 %}
+    <span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+      {{ total_items_carrito }}
+    </span>
+  {% else %}
+    <span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display:none;">
+      0
+    </span>
+  {% endif %}
+</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline-dark btn-sm">
+            Iniciar sesión
+          </a>
+
+          <a href="{{ url_for('register') }}" class="btn btn-brand btn-sm">
+            Registrarse
+          </a>
+        {% endif %}
       </div>
+
     </div>
   </nav>
 
   <div class="container">
+
     <div class="hero-box text-center">
       <h1 class="mb-3">Bienvenido a Super Keno</h1>
       <p class="text-muted mb-4">
@@ -142,56 +295,226 @@
       </p>
 
       {% if current_user.is_authenticated %}
-        <p class="fw-bold text-dark">Ya iniciaste sesión correctamente.</p>
+        <p class="fw-bold text-dark mb-0">Ya iniciaste sesión correctamente.</p>
       {% else %}
-        <a href="{{ url_for('login') }}" class="btn btn-brand">Entrar a mi cuenta</a>
+        <a href="{{ url_for('login') }}" class="btn btn-brand">
+          Entrar a mi cuenta
+        </a>
       {% endif %}
     </div>
 
-    <div class="mt-5">
-      <h2 class="titulo-seccion mb-4">Productos destacados</h2>
+    <div class="mt-5 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <h2 class="titulo-seccion mb-0">Productos - {{ sucursal_actual }}</h2>
 
-      <div class="row g-4">
-        <div class="col-md-4">
-          <div class="card producto-card">
-            <img src="https://via.placeholder.com/400x250" class="producto-img" alt="Producto">
-            <div class="card-body">
-              <h5 class="card-title">Producto 1</h5>
-              <p class="card-text text-muted">Descripción breve del producto.</p>
-              <p class="precio">$120.00</p>
-              <button class="btn btn-brand w-100">Agregar al carrito</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-md-4">
-          <div class="card producto-card">
-            <img src="https://via.placeholder.com/400x250" class="producto-img" alt="Producto">
-            <div class="card-body">
-              <h5 class="card-title">Producto 2</h5>
-              <p class="card-text text-muted">Descripción breve del producto.</p>
-              <p class="precio">$85.50</p>
-              <button class="btn btn-brand w-100">Agregar al carrito</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-md-4">
-          <div class="card producto-card">
-            <img src="https://via.placeholder.com/400x250" class="producto-img" alt="Producto">
-            <div class="card-body">
-              <h5 class="card-title">Producto 3</h5>
-              <p class="card-text text-muted">Descripción breve del producto.</p>
-              <p class="precio">$199.90</p>
-              <button class="btn btn-brand w-100">Agregar al carrito</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <span class="text-muted">
+        {{ productos.total }} producto(s)
+      </span>
     </div>
+
+    {% if productos.items %}
+
+      <div class="row g-4 mb-5">
+        {% for producto in productos.items %}
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+            <div class="card producto-card">
+
+              {% if producto.imagen_url %}
+                <img src="{{ producto.imagen_url }}" class="producto-img" alt="{{ producto.nombre }}">
+              {% else %}
+                <div class="sin-imagen">Sin imagen</div>
+              {% endif %}
+
+              <div class="card-body d-flex flex-column">
+                <h5 class="producto-nombre">{{ producto.nombre }}</h5>
+
+                <div class="mb-2">
+                  {% if producto.unidad %}
+                    <span class="badge badge-medida">{{ producto.unidad }}</span>
+                  {% endif %}
+                </div>
+
+                {% if producto.linea %}
+                  <p class="producto-meta mb-1">
+                    <strong>Línea:</strong> {{ producto.linea }}
+                  </p>
+                {% endif %}
+
+                {% if producto.sublinea and producto.sublinea != 'nan' %}
+                  <p class="producto-meta mb-2">
+                    <strong>Sublínea:</strong> {{ producto.sublinea }}
+                  </p>
+                {% endif %}
+
+                {% if producto.codigo %}
+                  <p class="producto-meta mb-2">
+                    <strong>Código:</strong> {{ producto.codigo }}
+                  </p>
+                {% endif %}
+
+                <div class="mt-auto">
+                  <p class="precio">
+                    ${{ "%.2f"|format(producto.precio) }}
+                  </p>
+
+                  <form method="POST" action="{{ url_for('agregar_carrito', producto_id=producto.id) }}">
+                    {% if current_user.is_authenticated %}
+  <button
+    type="button"
+    class="btn btn-brand w-100 btn-agregar-carrito"
+    data-producto-id="{{ producto.id }}"
+  >
+    Agregar
+  </button>
+{% else %}
+  <a href="{{ url_for('login') }}" class="btn btn-outline-dark w-100">
+    Inicia sesión
+  </a>
+{% endif %}
+                  </form>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <nav class="mt-4 mb-5">
+        <ul class="pagination justify-content-center">
+
+          {% if productos.has_prev %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('index', page=productos.prev_num, sucursal=sucursal_actual, q=busqueda) }}">
+                Anterior
+              </a>
+            </li>
+          {% endif %}
+
+          {% for page_num in productos.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+              <li class="page-item {% if page_num == productos.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=page_num, sucursal=sucursal_actual, q=busqueda) }}">
+                  {{ page_num }}
+                </a>
+              </li>
+            {% else %}
+              <li class="page-item disabled">
+                <span class="page-link">...</span>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if productos.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('index', page=productos.next_num, sucursal=sucursal_actual, q=busqueda) }}">
+                Siguiente
+              </a>
+            </li>
+          {% endif %}
+
+        </ul>
+      </nav>
+
+    {% else %}
+      <div class="empty-box mt-4 mb-5">
+        <h4 class="mb-3">No se encontraron productos</h4>
+        <p class="text-muted mb-3">
+          Intenta con otro nombre, línea o sublínea en la sucursal seleccionada.
+        </p>
+
+        <a href="{{ url_for('index', sucursal=sucursal_actual) }}" class="btn btn-brand">
+          Limpiar búsqueda
+        </a>
+      </div>
+    {% endif %}
 
   </div>
 
+  <script>
+    const buscadorForm = document.getElementById("buscadorForm");
+    const busquedaInput = document.getElementById("busquedaInput");
+    const sucursalSelect = document.getElementById("sucursalSelect");
+
+    let timeoutBusqueda = null;
+
+    busquedaInput.addEventListener("input", function () {
+      clearTimeout(timeoutBusqueda);
+
+      timeoutBusqueda = setTimeout(() => {
+        const url = new URL(buscadorForm.action, window.location.origin);
+        url.searchParams.set("sucursal", sucursalSelect.value);
+        url.searchParams.set("q", busquedaInput.value);
+        url.searchParams.set("page", 1);
+        window.location.href = url.toString();
+      }, 500);
+    });
+
+    sucursalSelect.addEventListener("change", function () {
+      const url = new URL(buscadorForm.action, window.location.origin);
+      url.searchParams.set("sucursal", sucursalSelect.value);
+      url.searchParams.set("q", busquedaInput.value);
+      url.searchParams.set("page", 1);
+      window.location.href = url.toString();
+    });
+  </script>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+  const botonesAgregar = document.querySelectorAll(".btn-agregar-carrito");
+  const cartCount = document.getElementById("cart-count");
+  const cartMessage = document.getElementById("cart-message");
+
+  function mostrarMensajeCarrito(message, tipo = "success") {
+    const alert = document.createElement("div");
+    alert.className = `alert alert-${tipo} shadow`;
+    alert.textContent = message;
+
+    cartMessage.innerHTML = "";
+    cartMessage.appendChild(alert);
+
+    setTimeout(() => {
+      alert.remove();
+    }, 2500);
+  }
+
+  botonesAgregar.forEach(boton => {
+    boton.addEventListener("click", async function () {
+      const productoId = this.dataset.productoId;
+      const botonActual = this;
+      const textoOriginal = botonActual.textContent;
+
+      botonActual.disabled = true;
+      botonActual.textContent = "Agregando...";
+
+      try {
+        const response = await fetch(`/agregar-carrito/${productoId}`, {
+          method: "POST",
+          headers: {
+            "X-Requested-With": "XMLHttpRequest"
+          }
+        });
+
+        const data = await response.json();
+
+        if (data.ok) {
+          if (cartCount) {
+            cartCount.style.display = "inline-block";
+            cartCount.textContent = data.total_items_carrito;
+          }
+
+          mostrarMensajeCarrito(data.message, "success");
+        } else {
+          mostrarMensajeCarrito(data.message || "No se pudo agregar al carrito.", "danger");
+        }
+      } catch (error) {
+        mostrarMensajeCarrito("Ocurrió un error al agregar el producto.", "danger");
+      } finally {
+        botonActual.disabled = false;
+        botonActual.textContent = textoOriginal;
+      }
+    });
+  });
+</script>
 </body>
 </html>
